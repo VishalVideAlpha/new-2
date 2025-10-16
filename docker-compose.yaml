@@ -1,0 +1,45 @@
+services:
+  api:
+    build:
+      context: ../
+      dockerfile: taskmanangementsystem/Dockerfile
+    container_name: taskmanager-api
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      # Point EF Core to the mysql service (only needed if you use MySQL)
+      ConnectionStrings__default: "server=mysql;port=3306;database=taskmanagement;uid=root;password=${MYSQL_ROOT_PASSWORD}"
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:5001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  mysql:
+    image: mysql:8.0
+    container_name: taskmanager-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-changeme}"
+      MYSQL_DATABASE: "taskmanagement"
+    ports:
+      - "3306:3306"   # optional; remove if host access not needed
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+volumes:
+  mysql_data:
+
+networks:
+  backend:
+    driver: bridge
